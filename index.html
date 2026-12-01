@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مغامرة حرف الظاء</title>
+<style>
+  :root{
+    --mint:#DFF3E4; --blue:#EAF4FB; --pink:#FDE2EE; --pink-deep:#F8C8DC;
+    --cream:#FFF9DB; --purple:#6A4C93; --violet:#8E5EA2; --ink:#3B3350;
+    --soft:#6B6480; --green:#5FA98A; --rose:#D46A8A; --line:#E3EDE6; --card:#FFFFFF;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:linear-gradient(180deg,#EAF7EE 0%, #DFF3E4 45%, #FDF1F6 100%);
+    min-height:100vh; color:var(--ink); line-height:1.75;
+    font-family:'Noto Kufi Arabic','Segoe UI',Tahoma,Arial,sans-serif,
+                'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji','Android Emoji',sans-serif;
+    padding:18px 14px 44px;
+  }
+  .page{max-width:720px;margin:0 auto;display:grid;gap:16px}
+  .top,.card{
+    background:var(--card); border:1px solid var(--line); border-radius:22px;
+    padding:20px 18px; box-shadow:0 6px 20px rgba(106,76,147,.07);
+  }
+  h1{margin:0 0 8px; font-size:26px; color:var(--purple)}
+  h2{margin:0 0 12px; font-size:19px; color:var(--purple)}
+  .pill{display:inline-block;background:var(--pink-deep);color:#5B3A55;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700}
+  .intro{margin:12px 0 0;font-size:14.5px;color:var(--soft)}
+  .bullets{margin:14px 0 0;padding-inline-start:20px;font-size:14.5px;color:var(--ink)}
+  .bullets li{margin:6px 0}
+  .field{display:grid;gap:6px;max-width:340px}
+  .field span{font-size:13.5px;color:var(--soft);font-weight:700}
+  input[type=text]{
+    width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;
+    font-family:inherit;font-size:16px;color:var(--ink);background:#FCFEFC;
+  }
+  input[type=text]:focus{outline:2px solid var(--violet);outline-offset:1px;border-color:var(--violet)}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  button{font-family:inherit;cursor:pointer}
+  .btn{border-radius:14px;padding:12px 20px;font-size:15.5px;font-weight:700;border:1.5px solid transparent}
+  .btn.primary{background:var(--purple);color:#fff}
+  .btn.primary:hover:not(:disabled){background:var(--violet)}
+  .btn.primary:disabled{background:#CFC7DC;color:#F4F1F8;cursor:not-allowed}
+  .btn.secondary{background:var(--cream);color:var(--purple);border-color:var(--pink-deep)}
+  .dash{
+    display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;
+    background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:12px 14px;font-size:14px;box-shadow:0 4px 14px rgba(106,76,147,.05);
+  }
+  .dash .pts{font-weight:700;color:var(--violet)}
+  .dash .badges{font-size:18px}
+  .dash .hearts{font-size:16px;letter-spacing:2px}
+  .dash .timer{font-weight:700;color:var(--purple);background:var(--cream);border:1px solid var(--pink-deep);border-radius:999px;padding:2px 12px}
+  .dash .timer.low{color:#B3405E;border-color:var(--rose);background:#FDE9EF}
+  .progress{flex-basis:100%;height:9px;border-radius:6px;background:#EAF1EB;overflow:hidden}
+  .progress > div{height:100%;background:linear-gradient(90deg,#A88BC4,#6A4C93);transition:width .3s ease}
+  .progress-note{flex-basis:100%;font-size:12.5px;color:var(--soft);margin:0}
+  .letters{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .opt{
+    min-height:58px;border:1.5px solid #E4DCF0;border-radius:16px;
+    background:var(--cream);color:var(--ink);font-size:18px;
+    padding:6px 12px;transition:transform .08s ease, border-color .15s ease;
+  }
+  .opt:hover:not(:disabled){border-color:var(--violet);transform:translateY(-1px)}
+  .letter{font-size:30px;font-weight:700;min-height:64px}
+  .choices{display:grid;gap:10px}
+  .choice,.word{font-size:17px;min-height:52px;background:var(--blue)}
+  .pic{font-size:36px;min-height:64px;background:var(--pink)}
+  .correct{background:var(--green)!important;color:#fff!important;border-color:var(--green)!important}
+  .wrong{background:var(--rose)!important;color:#fff!important;border-color:var(--rose)!important;opacity:.7}
+  .selected{outline:2.5px solid var(--violet);outline-offset:1px;border-color:var(--violet)!important}
+  .matched{background:#CFE9DC!important;color:#3F6B5A!important;border-color:#A9D6C4!important;opacity:.8}
+  .match{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .match-col{display:grid;gap:10px;align-content:start}
+  .feedback{min-height:28px;font-weight:700;margin-top:12px;font-size:15.5px}
+  .ok{color:var(--green)}
+  .no{color:var(--rose)}
+  .leveldone{text-align:center;display:grid;gap:10px;justify-items:center}
+  .gameover{text-align:center;display:grid;gap:10px;justify-items:center}
+  .gameover .big{font-size:56px;line-height:1}
+  .badge-big{font-size:60px;line-height:1}
+  .cert{
+    border:3px solid var(--pink-deep);border-radius:24px;padding:26px 16px;text-align:center;
+    display:grid;gap:10px;background:var(--cream);
+  }
+  .cert-title{font-size:22px;font-weight:700;color:var(--purple)}
+  .cert-name{font-size:28px;font-weight:700;color:var(--violet)}
+  .cert-badges{font-size:32px;letter-spacing:8px}
+  .cert-date{font-size:13px;color:var(--soft);margin:0}
+  .board{display:grid;gap:2px}
+  .board-row{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:9px 2px;font-size:14.5px}
+  .board-row:last-child{border-bottom:0}
+  .board-row .pts{color:var(--violet);font-weight:700}
+  .note{font-size:12.5px;color:var(--soft);margin:10px 0 0}
+  .closing{text-align:center;font-size:12.5px;color:var(--soft);margin:4px 0 0}
+  @media (max-width:480px){
+    h1{font-size:22px}
+    .letter{font-size:26px;min-height:56px}
+    .pic{font-size:30px}
+    .cert-name{font-size:23px}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+<div id="app"></div>
+<p class="closing">لعبة تعليمية لدرس حرف الظاء، اللغة العربية، الصف الأول الابتدائي. لا يُطلب أي اشتراك أو دفع.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+
+  var BADGES = {
+    bronze: { icon: '🥉', name: 'الشارة البرونزية' },
+    silver: { icon: '🥈', name: 'الشارة الفضية' },
+    gold:   { icon: '🥇', name: 'الشارة الذهبية' }
+  };
+
+  var LEVEL_TITLES = [
+    'المستوى الأول: أين حرف الظاء؟',
+    'المستوى الثاني: صِل الكلمة بصورتها',
+    'المستوى الثالث: تحدي القراءة'
+  ];
+  var LEVEL_QCOUNT = [6, 4, 4];
+  var TOTAL_QUESTIONS = 14;
+  var MAX_POINTS = 200;
+
+  var DISTRACTORS = ['ز', 'ذ', 'ط', 'ض', 'ص', 'د', 'ر'];
+
+  var MATCH_PAIRS = [
+    { word: 'مِظَلَّة', pic: '☂️', picName: 'صورة المظلة' },
+    { word: 'نَظَّارَة', pic: '🕶️', picName: 'صورة النظارة' },
+    { word: 'حَافِظَة', pic: '👝', picName: 'صورة حافظة الأقلام' },
+    { word: 'ظِلّ', pic: '🌳', picName: 'صورة ظل الشجرة' }
+  ];
+
+  var QUIZ = [
+    { q: 'أيّ كلمة تحتوي حرف الظاء؟', options: ['قَمَر', 'مِظَلَّة', 'شَجَرَة'], answer: 'مِظَلَّة' },
+    { q: 'كلمة «ظِلّ» تبدأ بحرف:', options: ['الزاي', 'الظاء', 'الذال'], answer: 'الظاء' },
+    { q: 'أيّ كلمة لا تحتوي حرف الظاء؟', options: ['حَافِظَة', 'نَظَّارَة', 'قَلَم'], answer: 'قَلَم' },
+    { q: 'أكمل الكلمة: ……لَّة', options: ['مِظَ', 'مِعَ', 'مِشَ'], answer: 'مِظَ' }
+  ];
+
+  var MAX_HEARTS = 3;
+  var QUESTION_TIME = 30;
+  var MATCH_TIME = 90;
+
+  var BOARD_KEY = 'zaa-leaderboard.v1';
+  var app = document.getElementById('app');
+
+  var state = {
+    screen: 'start', name: '', level: 0, q: 0, attempts: 0, wrongPicks: [],
+    feedback: null, points: 0, badges: [], done: 0,
+    selWord: null, matched: [], matchFails: {},
+    letterRounds: [], matchWords: [], matchPics: [],
+    hearts: MAX_HEARTS, timeLeft: 0, timerId: null, advancing: false,
+    levelStartPoints: 0, levelStartDone: 0
+  };
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  var AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+  function arNum(n) {
+    return String(n).replace(/[0-9]/g, function (d) { return AR_DIGITS[+d]; });
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function ptsFor(fails) { return fails === 0 ? 10 : fails === 1 ? 5 : 0; }
+
+  function loadBoard() {
+    try {
+      var raw = window.localStorage.getItem(BOARD_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return null; }
+  }
+
+  function saveScore() {
+    var board = loadBoard();
+    if (board === null) return false;
+    board.push({ name: state.name.trim(), points: state.points });
+    board.sort(function (a, b) { return b.points - a.points; });
+    try {
+      window.localStorage.setItem(BOARD_KEY, JSON.stringify(board.slice(0, 10)));
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function header() {
+    return '<header class="top">' +
+      '<h1>مغامرة حرف الظاء</h1>' +
+      '<span class="pill">الصف الأول الابتدائي</span>' +
+      '<p class="intro">لعبة تعليمية لدرس حرف الظاء من اللغة العربية: ثلاثة مستويات ونقاط وشارات، وفي النهاية شهادة باسمك. الإجابة الصحيحة من أول محاولة تاخد ١٠ نقاط، ومن ثاني محاولة ٥ نقاط، وكل مستوى يكمل يضيف ٢٠ نقطة. معاكِ ٣ قلوب ❤️ في كل مستوى، كل إجابة غلط تاخد قلب، وجاوبي قبل ما الوقت يخلص ⏱.</p>' +
+      '</header>';
+  }
+
+  function dashboard() {
+    var pct = Math.round((state.done / TOTAL_QUESTIONS) * 100);
+    var badgeIcons = state.badges.length
+      ? state.badges.map(function (b) { return BADGES[b].icon; }).join(' ')
+      : 'لا شارات بعد';
+    var heartsStr = '';
+    for (var h = 0; h < MAX_HEARTS; h++) {
+      heartsStr += h < state.hearts ? '❤️' : '🤍';
+    }
+    var timerSpan = state.screen === 'play'
+      ? '<span class="timer' + (state.timeLeft <= 10 ? ' low' : '') + '">⏱ <span id="timerNum">' + arNum(state.timeLeft) + '</span> ثانية</span>'
+      : '';
+    return '<div class="dash" aria-label="لوحة المتابعة">' +
+      '<span>👧 ' + esc(state.name.trim()) + '</span>' +
+      '<span>🚩 ' + LEVEL_TITLES[state.level].split(':')[0] + '</span>' +
+      '<span class="pts">⭐ ' + arNum(state.points) + ' نقطة</span>' +
+      '<span class="hearts">' + heartsStr + '</span>' +
+      timerSpan +
+      '<span class="badges">' + badgeIcons + '</span>' +
+      '<div class="progress" aria-hidden="true"><div style="width:' + pct + '%"></div></div>' +
+      '<p class="progress-note">التقدم: ' + arNum(state.done) + ' من ' + arNum(TOTAL_QUESTIONS) + ' سؤالًا</p>' +
+      '</div>';
+  }
+
+  function leaderboard() {
+    var board = loadBoard();
+    var rows = '';
+    if (board === null) {
+      rows = '<p class="note">اللوحة مش متاحة على المتصفح ده، لكن اللعبة شغالة عادي.</p>';
+      return '<section class="card"><h2>لوحة المتصدرين</h2>' + rows + '</section>';
+    }
+    board.sort(function (a, b) { return b.points - a.points; });
+    var top = board.slice(0, 10);
+    if (top.length === 0) {
+      rows = '<p class="note">لا نتائج بعد. العبي وسجّلي اسمك هنا.</p>';
+    } else {
+      rows = '<div class="board">' + top.map(function (e, i) {
+        return '<div class="board-row"><span>' + arNum(i + 1) + '. ' + esc(e.name) + '</span>' +
+          '<span class="pts">⭐ ' + arNum(e.points) + '</span></div>';
+      }).join('') + '</div>' +
+      '<p class="note">اللوحة تحفظ النتائج على هذا الجهاز فقط.</p>';
+    }
+    return '<section class="card"><h2>لوحة المتصدرين</h2>' + rows + '</section>';
+  }
+
+  function feedbackHTML() {
+    var text = '';
+    var cls = '';
+    if (state.feedback === 'correct') { text = 'إجابة صحيحة! أحسنت 🎉'; cls = 'ok'; }
+    if (state.feedback === 'wrong') { text = 'حاول مرة أخرى 💪'; cls = 'no'; }
+    if (state.feedback === 'timeup') { text = 'انتهى الوقت ⏰'; cls = 'no'; }
+    return '<div class="feedback" role="status"><span class="' + cls + '">' + text + '</span></div>';
+  }
+
+  function renderStart() {
+    app.innerHTML = header() +
+      '<section class="card">' +
+      '<h2>اكتب اسمك وابدأ</h2>' +
+      '<label class="field"><span>اسم اللاعب</span>' +
+      '<input id="nameInput" type="text" value="' + esc(state.name) + '" placeholder="اكتبي اسمك هنا" autocomplete="off"></label>' +
+      '<ul class="bullets">' +
+      '<li>المستوى الأول: اضغط على حرف الظاء بين الحروف المتشابهة.</li>' +
+      '<li>المستوى الثاني: صِل كل كلمة بصورتها.</li>' +
+      '<li>المستوى الثالث: تحدي القراءة والاختيار.</li>' +
+      '<li>أنهِ المستوى الأول لتكسب الشارة البرونزية 🥉، والثاني للفضية 🥈، وأنهِ اللعبة كاملة للذهبية 🥇 والشهادة.</li>' +
+      '<li>معاكِ ٣ قلوب ❤️ في كل مستوى: كل إجابة غلط تاخد قلب، ولو خلصوا بتعيدي المستوى. وخلّي بالك من المؤقت ⏱: ٣٠ ثانية للسؤال و٩٠ ثانية لمستوى التوصيل.</li>' +
+      '</ul>' +
+      '<div class="actions"><button id="startBtn" class="btn primary" type="button">ابدأ اللعب 🎮</button></div>' +
+      '</section>' + leaderboard();
+
+    var input = document.getElementById('nameInput');
+    var btn = document.getElementById('startBtn');
+    function sync() {
+      state.name = input.value;
+      btn.disabled = input.value.trim() === '';
+    }
+    input.addEventListener('input', sync);
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && input.value.trim() !== '') startGame();
+    });
+    btn.addEventListener('click', startGame);
+    sync();
+    input.focus();
+  }
+
+  function renderPlay() {
+    var body = '';
+    if (state.level === 0) {
+      var options = state.letterRounds[state.q];
+      body = '<section class="card">' +
+        '<h2>' + LEVEL_TITLES[0] + '</h2>' +
+        '<p>اضغط على حرف الظاء بين الحروف. السؤال ' + arNum(state.q + 1) + ' من ' + arNum(LEVEL_QCOUNT[0]) + '.</p>' +
+        '<div class="letters">' + options.map(function (l) {
+          var cls = state.feedback === 'correct' && l === 'ظ' ? 'correct'
+            : state.wrongPicks.indexOf(l) !== -1 ? 'wrong' : '';
+          return '<button type="button" class="opt letter ' + cls + '" data-letter="' + esc(l) + '"' +
+            (state.feedback === 'correct' ? ' disabled' : '') + '>' + l + '</button>';
+        }).join('') + '</div>' + feedbackHTML() + '</section>';
+    } else if (state.level === 1) {
+      body = '<section class="card">' +
+        '<h2>' + LEVEL_TITLES[1] + '</h2>' +
+        '<p>اضغط على الكلمة، ثم اضغط على صورتها الصحيحة.</p>' +
+        '<div class="match">' +
+        '<div class="match-col">' + state.matchWords.map(function (w) {
+          var isMatched = state.matched.indexOf(w) !== -1;
+          var cls = isMatched ? 'matched' : state.selWord === w ? 'selected' : '';
+          return '<button type="button" class="opt word ' + cls + '" data-word="' + esc(w) + '"' +
+            (isMatched ? ' disabled' : '') + '>' + w + '</button>';
+        }).join('') + '</div>' +
+        '<div class="match-col">' + state.matchPics.map(function (p) {
+          var isMatched = state.matched.indexOf(p.word) !== -1;
+          return '<button type="button" class="opt pic ' + (isMatched ? 'matched' : '') + '"' +
+            ' data-pic="' + esc(p.pic) + '" aria-label="' + esc(p.picName) + '" title="' + esc(p.picName) + '"' +
+            (isMatched ? ' disabled' : '') + '>' + p.pic + '</button>';
+        }).join('') + '</div>' +
+        '</div>' + feedbackHTML() + '</section>';
+    } else {
+      var item = QUIZ[state.q];
+      body = '<section class="card">' +
+        '<h2>' + LEVEL_TITLES[2] + '</h2>' +
+        '<p>' + esc(item.q) + ' — السؤال ' + arNum(state.q + 1) + ' من ' + arNum(LEVEL_QCOUNT[2]) + '.</p>' +
+        '<div class="choices">' + item.options.map(function (o) {
+          var cls = state.feedback === 'correct' && o === item.answer ? 'correct'
+            : state.wrongPicks.indexOf(o) !== -1 ? 'wrong' : '';
+          return '<button type="button" class="opt choice ' + cls + '" data-choice="' + esc(o) + '"' +
+            (state.feedback === 'correct' ? ' disabled' : '') + '>' + o + '</button>';
+        }).join('') + '</div>' + feedbackHTML() + '</section>';
+    }
+
+    app.innerHTML = dashboard() + body;
+
+    Array.prototype.forEach.call(app.querySelectorAll('[data-letter]'), function (b) {
+      b.addEventListener('click', function () { answerOption(b.getAttribute('data-letter'), 'ظ'); });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll('[data-choice]'), function (b) {
+      b.addEventListener('click', function () {
+        answerOption(b.getAttribute('data-choice'), QUIZ[state.q].answer);
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll('[data-word]'), function (b) {
+      b.addEventListener('click', function () { tapWord(b.getAttribute('data-word')); });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll('[data-pic]'), function (b) {
+      b.addEventListener('click', function () { tapPic(b.getAttribute('data-pic')); });
+    });
+  }
+
+  function renderGameOver() {
+    app.innerHTML = '<section class="card"><h2>خلصت القلوب</h2>' +
+      '<div class="gameover">' +
+      '<div class="big">💛</div>' +
+      '<p>لا تقلقي يا ' + esc(state.name.trim()) + '! كل بطلة بتقع قبل ما تقوم. ' +
+      'هترجعي ' + LEVEL_TITLES[state.level].split(':')[0] + ' بـ ' + arNum(MAX_HEARTS) + ' قلوب جديدة، ونقاطك اللي قبل المستوى ده محفوظة.</p>' +
+      '<div class="actions"><button type="button" class="btn primary" id="retryBtn">حاولي مرة أخرى 💪</button></div>' +
+      '</div></section>';
+    document.getElementById('retryBtn').addEventListener('click', function () {
+      restartLevel();
+    });
+  }
+
+  function renderLevelDone() {
+    var last = state.badges[state.badges.length - 1];
+    app.innerHTML = dashboard() +
+      '<section class="card"><h2>أحسنت!</h2>' +
+      '<div class="leveldone">' +
+      '<div class="badge-big">' + BADGES[last].icon + '</div>' +
+      '<p>أنهيت ' + LEVEL_TITLES[state.level].split(':')[0] + ' وكسبت ' + BADGES[last].name +
+      '. معك الآن ' + arNum(state.points) + ' نقطة.</p>' +
+      '<div class="actions"><button type="button" class="btn primary" id="nextBtn">المستوى التالي ⬅</button></div>' +
+      '</div></section>';
+    document.getElementById('nextBtn').addEventListener('click', nextLevel);
+  }
+
+  function renderCertificate() {
+    var dateText = new Date().toLocaleDateString('ar-EG', {
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+    });
+    app.innerHTML = '<section class="card"><h2>الشهادة</h2>' +
+      '<div class="cert">' +
+      '<div class="cert-title">🏆 شهادة نجاح 🏆</div>' +
+      '<p>تشهد لعبة «مغامرة حرف الظاء» بأن اللاعب</p>' +
+      '<div class="cert-name">' + esc(state.name.trim()) + '</div>' +
+      '<p>أنهى المستويات الثلاثة كاملة وجمع ' + arNum(state.points) + ' نقطة من ' + arNum(MAX_POINTS) + '.</p>' +
+      '<div class="cert-badges">' + state.badges.map(function (b) { return BADGES[b].icon; }).join(' ') + '</div>' +
+      '<p class="cert-date">' + dateText + '</p>' +
+      '</div>' +
+      '<div class="actions">' +
+      '<button type="button" class="btn primary" id="againBtn">العب مرة أخرى 🔁</button>' +
+      '<button type="button" class="btn secondary" id="newBtn">لاعب جديد</button>' +
+      '</div></section>' + leaderboard();
+
+    document.getElementById('againBtn').addEventListener('click', function () {
+      resetGame();
+      state.screen = 'play';
+      render();
+    });
+    document.getElementById('newBtn').addEventListener('click', function () {
+      resetGame();
+      state.name = '';
+      state.screen = 'start';
+      render();
+    });
+  }
+
+  function render() {
+    if (state.screen === 'start') renderStart();
+    else if (state.screen === 'play') renderPlay();
+    else if (state.screen === 'levelDone') renderLevelDone();
+    else if (state.screen === 'gameover') renderGameOver();
+    else renderCertificate();
+  }
+
+  function stopTimer() {
+    if (state.timerId !== null) {
+      window.clearInterval(state.timerId);
+      state.timerId = null;
+    }
+  }
+
+  function beginTimer() {
+    stopTimer();
+    state.timeLeft = state.level === 1 ? MATCH_TIME : QUESTION_TIME;
+    state.timerId = window.setInterval(function () {
+      state.timeLeft = state.timeLeft - 1;
+      var el = document.getElementById('timerNum');
+      if (el) {
+        el.textContent = arNum(Math.max(state.timeLeft, 0));
+        var pill = el.parentNode;
+        if (pill && pill.className && pill.className.indexOf('timer') !== -1) {
+          pill.className = state.timeLeft <= 10 ? 'timer low' : 'timer';
+        }
+      }
+      if (state.timeLeft <= 0) {
+        stopTimer();
+        onTimeUp();
+      }
+    }, 1000);
+  }
+
+  function onTimeUp() {
+    if (state.screen !== 'play' || state.advancing) return;
+    state.advancing = true;
+    state.feedback = 'timeup';
+    render();
+    window.setTimeout(function () {
+      state.advancing = false;
+      state.feedback = null;
+      if (state.level === 1) {
+        finishLevel();
+      } else {
+        advanceQuestion();
+      }
+    }, 900);
+  }
+
+  function loseHeart() {
+    state.hearts = state.hearts - 1;
+    if (state.hearts > 0) return false;
+    stopTimer();
+    state.advancing = true;
+    render();
+    window.setTimeout(function () {
+      state.advancing = false;
+      state.screen = 'gameover';
+      render();
+    }, 750);
+    return true;
+  }
+
+  function restartLevel() {
+    stopTimer();
+    state.points = state.levelStartPoints;
+    state.done = state.levelStartDone;
+    state.q = 0; state.attempts = 0; state.wrongPicks = []; state.feedback = null;
+    state.selWord = null; state.matched = []; state.matchFails = {};
+    state.hearts = MAX_HEARTS; state.advancing = false;
+    state.screen = 'play';
+    render();
+    beginTimer();
+  }
+
+  function resetGame() {
+    stopTimer();
+    state.level = 0; state.q = 0; state.attempts = 0; state.wrongPicks = [];
+    state.feedback = null; state.points = 0; state.badges = []; state.done = 0;
+    state.selWord = null; state.matched = []; state.matchFails = {};
+    state.hearts = MAX_HEARTS; state.advancing = false;
+    state.levelStartPoints = 0; state.levelStartDone = 0;
+  }
+
+  function startGame() {
+    if (state.name.trim() === '') return;
+    resetGame();
+    state.letterRounds = [];
+    for (var i = 0; i < LEVEL_QCOUNT[0]; i++) {
+      state.letterRounds.push(shuffle(shuffle(DISTRACTORS).slice(0, 5).concat('ظ')));
+    }
+    state.matchWords = shuffle(MATCH_PAIRS.map(function (p) { return p.word; }));
+    state.matchPics = shuffle(MATCH_PAIRS.slice());
+    state.screen = 'play';
+    render();
+    beginTimer();
+  }
+
+  function finishLevel() {
+    stopTimer();
+    var badge = state.level === 0 ? 'bronze' : state.level === 1 ? 'silver' : 'gold';
+    state.badges.push(badge);
+    if (state.level === 2) {
+      saveScore();
+      state.screen = 'certificate';
+    } else {
+      state.screen = 'levelDone';
+    }
+    render();
+  }
+
+  function advanceQuestion() {
+    stopTimer();
+    var isLast = state.q + 1 >= LEVEL_QCOUNT[state.level];
+    state.done = state.done + 1;
+    state.feedback = null;
+    if (isLast) {
+      state.points = state.points + 20;
+      finishLevel();
+    } else {
+      state.q = state.q + 1;
+      state.attempts = 0;
+      state.wrongPicks = [];
+      render();
+      beginTimer();
+    }
+  }
+
+  function answerOption(option, answer) {
+    if (state.feedback === 'correct' || state.wrongPicks.indexOf(option) !== -1) return;
+    if (option === answer) {
+      stopTimer();
+      state.advancing = true;
+      state.points = state.points + ptsFor(state.attempts);
+      state.feedback = 'correct';
+      render();
+      window.setTimeout(function () {
+        state.advancing = false;
+        advanceQuestion();
+      }, 800);
+    } else {
+      state.attempts = state.attempts + 1;
+      state.wrongPicks.push(option);
+      state.feedback = 'wrong';
+      if (loseHeart()) return;
+      render();
+      window.setTimeout(function () {
+        if (state.feedback === 'wrong') { state.feedback = null; render(); }
+      }, 600);
+    }
+  }
+
+  function tapWord(word) {
+    if (state.matched.indexOf(word) !== -1 || state.feedback === 'wrong') return;
+    state.selWord = word;
+    render();
+  }
+
+  function tapPic(pic) {
+    if (!state.selWord || state.feedback === 'wrong') return;
+    var sel = state.selWord;
+    var pair = null;
+    for (var i = 0; i < MATCH_PAIRS.length; i++) {
+      if (MATCH_PAIRS[i].word === sel) { pair = MATCH_PAIRS[i]; break; }
+    }
+    if (!pair) return;
+    if (pair.pic === pic) {
+      var fails = state.matchFails[sel] || 0;
+      state.points = state.points + ptsFor(fails);
+      state.matched = state.matched.concat([sel]);
+      state.done = state.done + 1;
+      state.selWord = null;
+      state.feedback = 'correct';
+      var allDone = state.matched.length === MATCH_PAIRS.length;
+      if (allDone) stopTimer();
+      render();
+      window.setTimeout(function () {
+        if (allDone) {
+          state.points = state.points + 20;
+          state.feedback = null;
+          finishLevel();
+        } else {
+          state.feedback = null;
+          render();
+        }
+      }, 700);
+    } else {
+      state.matchFails[sel] = (state.matchFails[sel] || 0) + 1;
+      state.feedback = 'wrong';
+      if (loseHeart()) return;
+      render();
+      window.setTimeout(function () {
+        if (state.feedback === 'wrong') { state.feedback = null; render(); }
+      }, 600);
+    }
+  }
+
+  function nextLevel() {
+    stopTimer();
+    state.level = state.level + 1;
+    state.q = 0; state.attempts = 0; state.wrongPicks = []; state.feedback = null;
+    state.selWord = null; state.matched = []; state.matchFails = {};
+    state.hearts = MAX_HEARTS;
+    state.levelStartPoints = state.points;
+    state.levelStartDone = state.done;
+    state.screen = 'play';
+    render();
+    beginTimer();
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
