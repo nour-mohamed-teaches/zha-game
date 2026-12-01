@@ -95,6 +95,24 @@
   .board-row .pts{color:var(--violet);font-weight:700}
   .note{font-size:12.5px;color:var(--soft);margin:10px 0 0}
   .closing{text-align:center;font-size:12.5px;color:var(--soft);margin:4px 0 0}
+  .soundbar{display:flex;justify-content:flex-start;align-items:center;gap:8px}
+  .sndbtn{
+    display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:7px 14px;
+    font-size:13.5px;font-weight:700;border:1.5px solid var(--pink-deep);
+    background:var(--cream);color:var(--purple);transition:border-color .15s ease;
+  }
+  .sndbtn:hover{border-color:var(--violet)}
+  .sndbtn.off{background:#F2EFF5;color:var(--soft);border-color:#E4DCF0}
+  .qhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+  .qhead h2{margin:0}
+  .spk{
+    display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 13px;
+    font-size:13.5px;font-weight:700;border:1.5px solid var(--pink-deep);
+    background:var(--cream);color:var(--purple);white-space:nowrap;
+  }
+  .spk:hover:not(.dim){border-color:var(--violet)}
+  .spk.dim{opacity:.45}
+  .spk[hidden]{display:none}
   @media (max-width:480px){
     h1{font-size:22px}
     .letter{font-size:26px;min-height:56px}
@@ -105,6 +123,7 @@
 </head>
 <body>
 <div class="page">
+<div class="soundbar" id="soundbar"></div>
 <div id="app"></div>
 <p class="closing">لعبة تعليمية لدرس حرف الظاء، اللغة العربية، الصف الأول الابتدائي. لا يُطلب أي اشتراك أو دفع.</p>
 </div>
@@ -149,6 +168,208 @@
 
   var BOARD_KEY = 'zaa-leaderboard.v1';
   var app = document.getElementById('app');
+
+  /* ---------- الصوت: مؤثرات ونطق ---------- */
+  var SOUND_KEY = 'zaa-sound.v1';
+  var soundOn = true;
+  var audioCtx = null;
+  var VOICE = null;
+
+  function loadSoundPref() {
+    try { soundOn = window.localStorage.getItem(SOUND_KEY) !== 'off'; }
+    catch (e) { soundOn = true; }
+  }
+
+  function saveSoundPref() {
+    try { window.localStorage.setItem(SOUND_KEY, soundOn ? 'on' : 'off'); } catch (e) {}
+  }
+
+  function audio() {
+    if (!soundOn) return null;
+    try {
+      var Ctor = window.AudioContext || window.webkitAudioContext;
+      if (!Ctor) return null;
+      if (!audioCtx) audioCtx = new Ctor();
+      if (audioCtx.state === 'suspended' && audioCtx.resume) audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+
+  function note(ctx, freq, at, dur, type, peak, glideTo) {
+    try {
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, at);
+      if (glideTo) osc.frequency.exponentialRampToValueAtTime(glideTo, at + dur * 0.8);
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(peak || 0.16, at + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(at);
+      osc.stop(at + dur + 0.03);
+    } catch (e) {}
+  }
+
+  function playCorrect() {
+    var ctx = audio(); if (!ctx) return;
+    var t = ctx.currentTime + 0.01;
+    note(ctx, 784.00, t,        0.30, 'sine', 0.15);
+    note(ctx, 1046.50, t + 0.09, 0.34, 'sine', 0.13);
+    note(ctx, 1318.51, t + 0.18, 0.42, 'sine', 0.11);
+  }
+
+  function playWrong() {
+    var ctx = audio(); if (!ctx) return;
+    var t = ctx.currentTime + 0.01;
+    note(ctx, 196.00, t, 0.26, 'triangle', 0.10, 147.00);
+    note(ctx, 98.00,  t, 0.22, 'sine',     0.05);
+  }
+
+  function playHeartLost(delay) {
+    var ctx = audio(); if (!ctx) return;
+    var t = ctx.currentTime + 0.01 + (delay || 0);
+    note(ctx, 523.25, t,        0.20, 'triangle', 0.10);
+    note(ctx, 392.00, t + 0.16, 0.36, 'triangle', 0.09);
+  }
+
+  function playLevelDone() {
+    var ctx = audio(); if (!ctx) return;
+    var t = ctx.currentTime + 0.01;
+    var seq = [523.25, 659.25, 783.99, 1046.50];
+    for (var i = 0; i < seq.length; i++) {
+      note(ctx, seq[i], t + i * 0.13, i === seq.length - 1 ? 0.55 : 0.24, 'triangle', 0.13);
+    }
+    note(ctx, 1567.98, t + 0.52, 0.50, 'sine', 0.06);
+  }
+
+  function playCertificate() {
+    var ctx = audio(); if (!ctx) return;
+    var t = ctx.currentTime + 0.01;
+    var i;
+    var fan = [523.25, 659.25, 783.99, 1046.50];
+    for (i = 0; i < fan.length; i++) {
+      note(ctx, fan[i], t + i * 0.13, i === fan.length - 1 ? 0.50 : 0.22, 'triangle', 0.13);
+    }
+    var tune = [1046.50, 1318.51, 1567.98, 2093.00];
+    for (i = 0; i < tune.length; i++) {
+      note(ctx, tune[i], t + 0.62 + i * 0.14, 0.30, 'sine', 0.10);
+    }
+    var spark = [2637.02, 3135.96, 2093.00, 2637.02];
+    for (i = 0; i < spark.length; i++) {
+      note(ctx, spark[i], t + 1.22 + i * 0.10, 0.18, 'sine', 0.05);
+    }
+    note(ctx, 1046.50, t + 1.70, 0.70, 'triangle', 0.09);
+  }
+
+  function playSoundOn() {
+    var ctx = audio(); if (!ctx) return;
+    var t = ctx.currentTime + 0.01;
+    note(ctx, 659.25, t, 0.14, 'sine', 0.10);
+    note(ctx, 987.77, t + 0.09, 0.22, 'sine', 0.09);
+  }
+
+  function pickArabicVoice() {
+    try {
+      if (!window.speechSynthesis || !window.speechSynthesis.getVoices) return null;
+      var list = window.speechSynthesis.getVoices() || [];
+      var any = null, eg = null;
+      for (var i = 0; i < list.length; i++) {
+        var lang = String(list[i].lang || '').toLowerCase().replace(/_/g, '-');
+        if (lang.indexOf('ar') === 0) {
+          if (!any) any = list[i];
+          if (!eg && lang.indexOf('ar-eg') === 0) eg = list[i];
+        }
+      }
+      return eg || any;
+    } catch (e) { return null; }
+  }
+
+  function refreshVoice() {
+    VOICE = pickArabicVoice();
+    var btns = document.querySelectorAll('.spk');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].hidden = !VOICE;
+    }
+  }
+
+  function speak(text) {
+    if (!soundOn || !text) return;
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    var voice = VOICE || pickArabicVoice();
+    if (!voice) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new window.SpeechSynthesisUtterance(text);
+      u.voice = voice;
+      u.lang = voice.lang || 'ar-EG';
+      u.rate = 0.85;
+      u.pitch = 1.05;
+      u.volume = 1;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  function stopSpeaking() {
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+
+  function renderSoundbar() {
+    var bar = document.getElementById('soundbar');
+    if (!bar) return;
+    bar.innerHTML = '<button type="button" class="sndbtn' + (soundOn ? '' : ' off') + '" id="muteBtn"' +
+      ' aria-pressed="' + (soundOn ? 'false' : 'true') + '"' +
+      ' title="' + (soundOn ? 'كتم كل الأصوات' : 'تشغيل الأصوات') + '">' +
+      (soundOn ? '🔊 الأصوات شغالة' : '🔇 الأصوات مقفولة') + '</button>';
+    document.getElementById('muteBtn').addEventListener('click', function () {
+      soundOn = !soundOn;
+      saveSoundPref();
+      if (!soundOn) {
+        stopSpeaking();
+      } else {
+        playSoundOn();
+      }
+      renderSoundbar();
+      var spks = document.querySelectorAll('.spk');
+      for (var i = 0; i < spks.length; i++) {
+        if (soundOn) spks[i].classList.remove('dim');
+        else spks[i].classList.add('dim');
+      }
+    });
+  }
+
+  function speakBtn(label) {
+    return '<button type="button" class="spk' + (soundOn ? '' : ' dim') + '" data-speak="1">🔊 ' + label + '</button>';
+  }
+
+  function qhead(title, label) {
+    return '<div class="qhead"><h2>' + title + '</h2>' + speakBtn(label) + '</div>';
+  }
+
+  function speakFor() {
+    if (state.screen !== 'play') return '';
+    if (state.level === 0) {
+      return 'أين حرف الظاء؟ اضغط على حرف الظاء بين الحروف.';
+    }
+    if (state.level === 1) {
+      if (state.selWord) return 'الكلمة: ' + state.selWord + '. اضغط على صورتها الصحيحة.';
+      return 'اضغط على الكلمة، ثم اضغط على صورتها الصحيحة. الكلمات: ' + state.matchWords.join('، ') + '.';
+    }
+    var item = QUIZ[state.q];
+    return item.q + ' ' + item.options.join('، ') + '.';
+  }
+
+  function bindSpeakers() {
+    var btns = app.querySelectorAll('[data-speak]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].addEventListener('click', function () {
+        if (!soundOn) return;
+        speak(speakFor());
+      });
+    }
+    refreshVoice();
+  }
 
   var state = {
     screen: 'start', name: '', level: 0, q: 0, attempts: 0, wrongPicks: [],
@@ -297,7 +518,7 @@
     if (state.level === 0) {
       var options = state.letterRounds[state.q];
       body = '<section class="card">' +
-        '<h2>' + LEVEL_TITLES[0] + '</h2>' +
+        qhead(LEVEL_TITLES[0], 'اسمع السؤال') +
         '<p>اضغط على حرف الظاء بين الحروف. السؤال ' + arNum(state.q + 1) + ' من ' + arNum(LEVEL_QCOUNT[0]) + '.</p>' +
         '<div class="letters">' + options.map(function (l) {
           var cls = state.feedback === 'correct' && l === 'ظ' ? 'correct'
@@ -307,7 +528,7 @@
         }).join('') + '</div>' + feedbackHTML() + '</section>';
     } else if (state.level === 1) {
       body = '<section class="card">' +
-        '<h2>' + LEVEL_TITLES[1] + '</h2>' +
+        qhead(LEVEL_TITLES[1], 'اسمع الكلمات') +
         '<p>اضغط على الكلمة، ثم اضغط على صورتها الصحيحة.</p>' +
         '<div class="match">' +
         '<div class="match-col">' + state.matchWords.map(function (w) {
@@ -326,7 +547,7 @@
     } else {
       var item = QUIZ[state.q];
       body = '<section class="card">' +
-        '<h2>' + LEVEL_TITLES[2] + '</h2>' +
+        qhead(LEVEL_TITLES[2], 'اسمع السؤال') +
         '<p>' + esc(item.q) + ' — السؤال ' + arNum(state.q + 1) + ' من ' + arNum(LEVEL_QCOUNT[2]) + '.</p>' +
         '<div class="choices">' + item.options.map(function (o) {
           var cls = state.feedback === 'correct' && o === item.answer ? 'correct'
@@ -352,6 +573,7 @@
     Array.prototype.forEach.call(app.querySelectorAll('[data-pic]'), function (b) {
       b.addEventListener('click', function () { tapPic(b.getAttribute('data-pic')); });
     });
+    bindSpeakers();
   }
 
   function renderGameOver() {
@@ -518,8 +740,10 @@
     if (state.level === 2) {
       saveScore();
       state.screen = 'certificate';
+      playCertificate();
     } else {
       state.screen = 'levelDone';
+      playLevelDone();
     }
     render();
   }
@@ -545,6 +769,7 @@
     if (state.feedback === 'correct' || state.wrongPicks.indexOf(option) !== -1) return;
     if (option === answer) {
       stopTimer();
+      playCorrect();
       state.advancing = true;
       state.points = state.points + ptsFor(state.attempts);
       state.feedback = 'correct';
@@ -557,6 +782,8 @@
       state.attempts = state.attempts + 1;
       state.wrongPicks.push(option);
       state.feedback = 'wrong';
+      playWrong();
+      playHeartLost(0.28);
       if (loseHeart()) return;
       render();
       window.setTimeout(function () {
@@ -580,6 +807,7 @@
     }
     if (!pair) return;
     if (pair.pic === pic) {
+      playCorrect();
       var fails = state.matchFails[sel] || 0;
       state.points = state.points + ptsFor(fails);
       state.matched = state.matched.concat([sel]);
@@ -602,6 +830,8 @@
     } else {
       state.matchFails[sel] = (state.matchFails[sel] || 0) + 1;
       state.feedback = 'wrong';
+      playWrong();
+      playHeartLost(0.28);
       if (loseHeart()) return;
       render();
       window.setTimeout(function () {
@@ -623,6 +853,12 @@
     beginTimer();
   }
 
+  loadSoundPref();
+  renderSoundbar();
+  if (window.speechSynthesis) {
+    window.speechSynthesis.onvoiceschanged = refreshVoice;
+  }
+  refreshVoice();
   render();
 })();
 </script>
